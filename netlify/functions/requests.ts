@@ -1,4 +1,3 @@
-import {sheetsEnabled,sheetStore} from '../../server/sheets'
 import {getStore} from '@netlify/blobs'
 import {timingSafeEqual} from 'node:crypto'
 import {options,artwork,billing,thanks} from '../../app/options'
@@ -10,16 +9,15 @@ export default async function handler(req:Request){
 }
 const blobs=()=>getStore({name:'swara-2027',consistency:'strong'})
 async function handle(req:Request){
- const sheets=sheetsEnabled()
  if(req.method==='GET'){
   const password=process.env.COMMITTEE_PASSWORD
   if(!password)return reply([],503)
   const actual=Buffer.from(req.headers.get('authorization')||'')
   const expected=Buffer.from('Bearer '+password)
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return reply([],403)
-  const rows=sheets ? await sheetStore().list() : await listBlobs()
+  const rows=await listBlobs()
   const response=reply(rows.filter(Boolean).sort((a,b)=>String(b.submitted).localeCompare(String(a.submitted))))
-  response.headers.set('X-Register-Source',sheets?'Google Sheets':'Netlify Blobs')
+  response.headers.set('X-Register-Source','Netlify Blobs')
   return response
  }
  if(req.method!=='POST')return reply({},405)
@@ -42,8 +40,7 @@ async function handle(req:Request){
  for(const link of [extra.link,extra.logo])if(link&&!/^https:\/\/[^\s]+$/i.test(link))return invalid()
  const portrait=v.choice==='5'&&extra.orientation==='Portrait'
  const row={id:v.id,submitted:new Date().toISOString(),placement,aud,business,contact,email,phone,...extra,size:portrait?'74 × 210 mm':size,consent:'Yes'}
- if(sheets) await sheetStore().append(row)
- else await blobs().setJSON(v.id,row,{onlyIfNew:true})
+ await blobs().setJSON(v.id,row,{onlyIfNew:true})
  return reply({id:v.id})
 }
 
