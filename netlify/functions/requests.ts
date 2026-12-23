@@ -1,7 +1,19 @@
 import {getStore} from '@netlify/blobs'
 import {timingSafeEqual} from 'node:crypto'
 import {options,artwork,billing,thanks,limited} from '../../app/options'
-export const config={path:'/api/requests'}
+import {OAuth2Client} from 'google-auth-library'
+export const config={path:'/api/requests',rateLimit:{windowLimit:30,windowSize:60,aggregateBy:['ip','domain']}}
+const google=new OAuth2Client()
+async function identity(req:Request,audience:string){
+ const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/)?.[1]
+ if(!token||token.length>8192)return null
+ try{
+  const ticket=await google.verifyIdToken({idToken:token,audience})
+  const user=ticket.getPayload()
+  if(!user?.sub||!user.email||user.email_verified!==true||user.exp*1000<=Date.now())return null
+  return {name:user.name||'',email:user.email}
+ }catch{return null}
+}
 const reply=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
 export default async function handler(req:Request){
  try { return await handle(req) }
@@ -9,6 +21,9 @@ export default async function handler(req:Request){
 }
 const blobs=()=>getStore({name:'swara-2027',consistency:'strong'})
 async function handle(req:Request){
+ const clientId=process.env.GOOGLE_CLIENT_ID?.trim()
+ const view=new URL(req.url).searchParams.get('view')
+ if(req.method==='GET' && view==='google')return clientId?reply({clientId}):reply({},503)
  if(req.method==='GET'||req.method==='DELETE'){
   if(req.method==='GET' && new URL(req.url).searchParams.get('view')==='availability'){
    const {taken}=await inventory(blobs())
@@ -29,6 +44,10 @@ async function handle(req:Request){
  const invalid=()=>reply({error:'Please check your details and links.'},400)
  if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('content-type')!=='application/json')return invalid()
  if(Number(req.headers.get('content-length'))>20000)return invalid()
+ if(!clientId)return reply({},503)
+ const user=await identity(req,clientId)
+ if(!user)return reply({},401)
+ if(view==='identity')return reply(user)
  const v=await req.json().catch(()=>null) as Record<string,string>
  if(!v||typeof v.choice!=='string'||typeof v.id!=='string'||!/^\d$/.test(v.choice)||!options[Number(v.choice)]||!/^[-a-f0-9]{36}$/.test(v.id)||v.consent!=='on')return invalid()
  const [placement,aud,size]=options[Number(v.choice)]
@@ -38,6 +57,7 @@ async function handle(req:Request){
  if(typeof val!=='string'||val.length>1000)return invalid()
  data[k]=val.trim()
  }
+ data.email=user.email
  const {business,contact,email,phone,...extra}=data
  const mail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
  if(!business||!contact||!phone||!mail.test(email)||(extra.billingEmail&&!mail.test(extra.billingEmail))||!artwork.includes(extra.artwork)||!billing.includes(extra.billing)||!thanks.includes(extra.acknowledgement))return invalid()
