@@ -2,23 +2,32 @@
 import {useState,useRef,useLayoutEffect} from "react"
 import {options,artwork,billing,thanks} from "./options"
 
-function Flower(){return <svg viewBox="-110 -110 220 220" fill="none" stroke="currentColor" strokeWidth=".7" aria-hidden="true">
-{[99,95,74,71,44,41,15,11].map(r=><circle key={r} r={r}/>)}
-{Array.from({length:24},(_,i)=><g key={i} transform={'rotate('+i*15+')'}>
-<path d="M0 -44Q-16 -53 0 -71Q16 -53 0 -44M0 -49Q-8 -55 0 -65Q8 -55 0 -49M0 -74Q-16 -84 0 -95Q16 -84 0 -74M0 -79Q-8 -85 0 -90Q8 -85 0 -79M0 -99Q-7 -100 0 -109Q7 -100 0 -99"/>
-<circle cy="-85" r="1.4" fill="currentColor"/><circle cy="-97" r="1"/>
-{i%2===0&&<path d="M0 -15C-19 -26 -2 -32 0 -41C2 -32 19 -26 0 -15M0 -19Q-9 -25 0 -34Q9 -25 0 -19"/>}
-</g>)}</svg>}
+import {Art,Illustration,Sun} from './branding'
 function Mini({i,portrait}:{i:number,portrait:boolean}){return <span className={'mini m'+i+(portrait?' vertical':'')}><i/><i/></span>}
 type SpreadProps = {i:number, portrait:boolean, size:string}
 function Spread({i,portrait,size}:SpreadProps){
- const ad=<div className="ad"><Flower/><span>YOUR</span>Advertisement<small>{size}</small><Flower/></div>
- const editorial=<div className="page editorial"><Flower/><strong>{i===2?'With thanks':i===1?'Welcome':'Programme'}</strong><div className="lines"/><div className="lines"/><Flower/></div>
- const cover=<div className="page cover"><Flower/><strong>SWARA</strong><small>7 FEBRUARY 2027</small><Flower/></div>
+ const ad=<div className="ad">
+  <Sun/>
+  <div className="ad-copy">
+   <span>YOUR</span><em>Advertisement</em><small>{size}</small>
+  </div>
+  <Art part="flower"/>
+ </div>
+ const editorial=<div className="page editorial">
+  <Art part="title"/>
+  <strong>{i===2?'With thanks':i===1?'Welcome':'Programme'}</strong>
+  <Illustration/>
+  <small>7 February 2027</small>
+ </div>
+ const cover=<div className="page cover">
+  <Art part="logo"/><Art part="signature"/>
+  <small>Celebration of Sinhala music through the ages</small>
+  <Illustration/>
+ </div>
  return <div className={'spread b'+i+(i===5&&portrait?' portrait':'')}>
   {i===3 ? ad : <>
    {i<2 ? <div className="page">{ad}</div> : editorial}
-   {i===0 ? cover : i===1 ? editorial : <div className="page">{i===5&&<div className="lines"/>}{ad}</div>}
+   {i===0 ? cover : i===1 ? editorial : <div className="page">{i===5&&<div className="half-print"><Art part="signature"/></div>}{ad}</div>}
   </>}
  </div>
 }
@@ -70,9 +79,8 @@ const result=await r.json() as {id:string};done(result.id.slice(0,8).toUpperCase
 }catch(err){fail(err instanceof Error?err.message:'Could not save. Please try again.')}finally{setBusy(false)}
 }
 return <>
-<header><div className="brand"><img src="/euphony.png" alt="Euphony Australia"/><b>SWARA</b></div><div className="date">7 February 2027 <em>✦</em> Drum Theatre, Dandenong</div><a href="mailto:contact@euphony.au">Contact us</a></header>
 <main hidden={step!==0}><div className="intro"><div className="eyebrow">Souvenir advertising</div>
-<h1>Choose your ad placement</h1><p>Explore the A5 concert souvenir and see where your advertisement will appear.</p></div>
+<h1>Choose your ad placement</h1><p>Preview your advertisement in the A5 concert souvenir.</p></div>
 <div className="grid"><section className="stage" aria-label="Booklet preview" onTouchStart={e=>{
  const t=e.touches[0]
  start.current=e.touches.length===1?{x:t.clientX,y:t.clientY}:null
@@ -112,5 +120,5 @@ return <>
 <label className="agree"><input name="consent" type="checkbox" required/>I’m authorised to represent this business and approve the use of the supplied materials for SWARA 2027 in line with my selections.</label>
 <p>Euphony will use your details to manage your advertisement and billing. The committee will confirm availability and payment details separately.</p>
 {error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">{busy?'Saving…':'Submit placement request'}</button></form>
-{step===2&&<article><div className="eyebrow">SWARA 2027</div><h1>Thank you for your support</h1><p>Request {ref} · {name} · AUD ${price}</p><p>Your request has been saved. Euphony will confirm availability and payment details separately.</p>{art===artwork[1]&&<p>Email your {size} artwork to <a href="mailto:contact@euphony.au">contact@euphony.au</a> with your reference.</p>}<a href="/">Start a new request</a></article>}
-<footer>Euphony Australia · SWARA 2027 <a href="/committee">Committee register</a></footer></>}
+{step===2&&<article><Illustration/><div className="eyebrow">SWARA 2027</div><h1>Thank you for your support</h1><p>Request {ref} · {name} · AUD ${price}</p><p>Your request has been saved. Euphony will confirm availability and payment details separately.</p>{art===artwork[1]&&<p>Email your {size} artwork to <a href="mailto:contact@euphony.au">contact@euphony.au</a> with your reference.</p>}<a href="/">Start a new request</a></article>}
+</>}

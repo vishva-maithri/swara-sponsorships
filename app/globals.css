@@ -1,13 +1,10 @@
 *{box-sizing:border-box}
-body{margin:0;background:#fcfaf5;color:#30231e;font:1rem/1.5 Arial,sans-serif;--wine:#722536;--gold:#aa7433}
+body{margin:0;background:var(--ivory);color:#241f1c;font:1rem/1.5 Arial,sans-serif;--wine:#792316;--gold:#bd762a}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 a{color:var(--wine);text-underline-offset:4px}
-header,footer,.brand,.labels,.option,.controls,.orient,.agree{display:flex;align-items:center;justify-content:space-between}
-header{height:5.375rem;border-bottom:1px solid #ded6ca;padding:0 6%;font-size:0.9375rem}
-.brand img{filter:invert(1);mix-blend-mode:multiply;width:4.875rem;margin-left:-10px}
-.brand b{font:1.625rem Georgia;letter-spacing:4px;border-left:1px solid #c9baa2;padding-left:1.25rem;margin-left:0.625rem}
-em{color:var(--gold);margin:0 0.75rem}
+header,footer,.labels,.option,.controls,.orient,.agree{display:flex;align-items:center;justify-content:space-between}
+
 .intro,article{text-align:center}
 .eyebrow,.labels{text-transform:uppercase;letter-spacing:2px;font-size:0.8125rem;font-weight:bold;color:#80542a}
 .eyebrow:before,.eyebrow:after{content:'';display:inline-block;width:44px;border-top:1px solid #c4a46b;vertical-align:middle;margin:0 0.875rem}
@@ -15,32 +12,12 @@ h1,legend{font:normal clamp(2rem,4.5vw,3.6rem)/1.1 Georgia;letter-spacing:-.038e
 p,small,footer{color:#685e54;margin:0}
 small,footer{font-size:0.875rem}
 .grid{display:grid;grid-template-columns:1.46fr 1fr;gap:4%}
-.stage{position:relative;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(ellipse at 35% 20%,#f8edd8,transparent 75%),repeating-linear-gradient(117deg,#9a71330a 0px,transparent 2px,transparent 5px),#e7d6bc;border-radius:1.125rem;overflow:hidden;padding:6% 0 3%;touch-action:pan-y}
+.stage{position:relative;display:flex;flex-direction:column;justify-content:center;border-radius:1.125rem;overflow:hidden;padding:6% 0 3%;touch-action:pan-y}
 .canvas{margin:auto;width:83%;container-type:inline-size;perspective:1800px}
 .book{display:flex;aspect-ratio:296/210;position:relative;transform:rotateX(5deg) rotateZ(-3deg);box-shadow:0 2px #ac9675,0 4px #fff7ea,0 6px #ae9571,0 0.5rem #ebdcc4,1px 11px 3px #88674766,4px 24px 1.625rem #654d3360;background:#fffaf0;border-radius:4px}
 
 .page{width:50%;position:relative;overflow:hidden;background:linear-gradient(112deg,#fffdf6,#f7efdf);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4cqw}
 .book:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0000 39%,#37200818 48%,#37190640 49.9%,#fffa 50.2%,#4828091a 52%,transparent 61%);pointer-events:none}
-.ad,.cover{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;background:linear-gradient(125deg,#8b3442,#651928);color:#fff1ce;font:italic 4.7cqw Georgia;width:100%;height:100%;gap:1.4cqw}
-.ad:before,.cover:before{content:'';position:absolute;inset:2cqw;border:1px solid #ddb475;outline:1px solid #e6c48280;outline-offset:-.7cqw}
-.ad span,.book small{font:2.3cqw Arial;letter-spacing:.09em;color:inherit}
-.ad span{letter-spacing:.35em}
-.book svg{position:absolute;width:45cqw;color:#deb875;top:-24cqw}
-.book svg:last-child{bottom:-24cqw;top:auto}
-.editorial svg{width:32cqw;top:-15cqw;color:#ae772e}
-.editorial svg:last-child{bottom:-15cqw;top:auto}
-.editorial strong,.cover strong{font:5.3cqw Georgia}
-.lines{width:69%;height:9cqw;background:repeating-linear-gradient(#b6aa955e 0 .45cqw,transparent .45cqw 1.7cqw);clip-path:polygon(0 0,100% 0,100% 80%,62% 80%,62% 100%,0 100%)}
-.cover{width:50%;background:#fffbef;color:#4c2a21}
-.b5 .page:last-child{justify-content:flex-end;gap:0}
-.b5 .page:last-child .lines{height:20cqw;margin:auto}
-.b5 .ad{height:50%}
-.b5 .ad svg{width:25cqw;top:-10cqw}
-.b5 .ad svg:last-child{top:auto;bottom:-10cqw}
-.portrait .page:last-child{flex-direction:row}
-.portrait .page:last-child .lines{width:17cqw;height:54cqw}
-.portrait .ad{width:50%;height:100%;font-size:2.5cqw}
-.portrait .ad small{font-size:1.8cqw}
 .controls{justify-content:center;text-align:center;gap:1.0rem;margin-top:7%}
 .controls button{width:2.625rem;height:2.625rem;border-radius:50%;background:#fffaf0;border:1px solid #c6b290;font:1.875rem/1 Georgia;padding-bottom:6px}
 .controls div{min-width:10.3125rem}
@@ -56,15 +33,14 @@ button[aria-pressed=true]{background:#fbf0ec;border-color:var(--wine);box-shadow
 .mini i{width:50%;border:1px solid #ad9883;background:#fffaf2}
 .mini i:first-child{border-radius:3px 0 0 3px}
 .mini i:last-child{border-radius:0 3px 3px 0}
-.m0 i:first-child,.m1 i:first-child,.m2 i:last-child,.m3 i,.m4 i:last-child{background:#9b4854;border-color:#813744}
+.m0 i:first-child,.m1 i:first-child,.m2 i:last-child,.m3 i,.m4 i:last-child{background:var(--clay);border-color:var(--wine)}
 .m0 i:first-child{box-shadow:inset 0 0 0 2px #f7deab}
-.m5 i:last-child{background:linear-gradient(#fffaf2 50%,#9b4854 50%)}
-.m5.vertical i:last-child{background:linear-gradient(90deg,#fffaf2 50%,#9b4854 50%)}
+.m5 i:last-child{background:linear-gradient(#fffaf2 50%,var(--clay) 50%)}
+.m5.vertical i:last-child{background:linear-gradient(90deg,#fffaf2 50%,var(--clay) 50%)}
 .primary{background:var(--wine);color:white;font-weight:bold;width:100%;border-radius:0.625rem;padding:1.0rem;margin:0.75rem 0}
 .primary:hover{background:#541322}
 .orient button{flex:1;padding:0.5rem;border:1px solid #ddd;border-radius:6px}
 .orient{gap:0.5rem}
-footer{margin:3.4375rem 6% 0;padding:1.375rem 0;border-top:1px solid #dfd7c9}
 form,article{max-width:46.25rem;margin:2.625rem auto;padding:0 1.25rem}
 .summary,article p{margin:1.0rem 0}
 .back{padding:0;text-decoration:underline;color:var(--wine)}
@@ -114,8 +90,6 @@ html{font-size:clamp(16px,min(1.22vw,1.68vh),34px)}
 #root{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 main{width:min(90%,80rem);margin:auto; padding:clamp(20px,2.6vh,3rem) 0}
 .intro{margin-bottom:clamp(20px,2.7vh,2.5rem)}
-footer{margin:0 5%;padding:1rem 0}
-header{padding:0 5%}
 form,article{width:100%;margin-block:auto;padding-block:2rem}
 .register,.grid>*{min-width:0}
 .choices{display:flex;flex-direction:column}
@@ -125,14 +99,11 @@ form,article{width:100%;margin-block:auto;padding-block:2rem}
 .controls{margin-top:6%}
 button:focus-visible,a:focus-visible{outline:3px solid #985c1a;outline-offset:3px}
 @media(min-width:901px) and (max-height:860px){
- header{height:68px}
- .brand img{width:62px}
  main{width:min(92%,max(980px,140vh));padding:18px 0}
  .intro{margin-bottom:18px}
  .intro h1{font-size:clamp(36px,5.4vh,46px);margin:4px 0 6px}
  .option{height:clamp(46px,6.2vh,54px);margin-bottom:7px}
  .primary{margin:6px 0;padding:12px}
- footer{padding:12px 0}
  .stage{padding:4% 0 2%}
  .canvas{width:80%}
  .controls{margin-top:5%}
@@ -144,10 +115,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #985c1a;outline-offset:3p
 @media(max-width:900px){
  main{width:min(94%,680px);padding:20px 0}
  .grid{grid-template-columns:minmax(0,1fr);gap:18px}
- header{height:68px}
- .brand img{width:60px}
- .brand b{font-size:20px;padding-left:12px;margin-left:4px}
- .date{display:none}
  .intro{margin-bottom:18px}
  .intro h1{font-size:clamp(30px,6vw,42px);margin:6px 0}
  .intro p{font-size:15px;text-wrap:balance}
@@ -163,7 +130,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #985c1a;outline-offset:3p
  .option{height:58px;padding:0 12px;margin:0;gap:10px}
  .radio{display:none}
  .choices .primary{margin:4px 0 0}
- footer{flex-wrap:wrap;gap:6px;font-size:13px}
 }
 @media(max-width:620px){
  fieldset{grid-template-columns:minmax(0,1fr)}
@@ -175,14 +141,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #985c1a;outline-offset:3p
  .primary{padding:14px 6px;font-size:15px}
  .labels{font-size:12px}
  .controls{font-size:15px}
- footer{justify-content:center;column-gap:18px}
  .stage{border-radius:14px}
  .option{scroll-margin:18px}
 }
 @media(max-width:370px){
  .mini{display:none}
  .option{grid-template-columns:1fr;text-align:center}
- .brand b{font-size:17px;letter-spacing:2px}
  .primary{font-size:14px}
 }
 /* Keep the preview visible while scrolling short portrait screens. */
