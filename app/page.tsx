@@ -1,5 +1,5 @@
 "use client"
-import {useState,useRef} from "react"
+import {useState,useRef,useLayoutEffect} from "react"
 import {options,artwork,billing,thanks} from "./options"
 
 function Flower(){return <svg viewBox="-110 -110 220 220" fill="none" stroke="currentColor" strokeWidth=".7" aria-hidden="true">
@@ -10,16 +10,53 @@ function Flower(){return <svg viewBox="-110 -110 220 220" fill="none" stroke="cu
 {i%2===0&&<path d="M0 -15C-19 -26 -2 -32 0 -41C2 -32 19 -26 0 -15M0 -19Q-9 -25 0 -34Q9 -25 0 -19"/>}
 </g>)}</svg>}
 function Mini({i,portrait}:{i:number,portrait:boolean}){return <span className={'mini m'+i+(portrait?' vertical':'')}><i/><i/></span>}
-function Book({i,portrait,size}:{i:number,portrait:boolean,size:string}){
-const ad=<div className="ad"><Flower/><span>YOUR</span>Advertisement<small>{size}</small><Flower/></div>
-const editorial=<div className="page editorial"><Flower/><strong>{i===2?'With thanks':i===1?'Welcome':'Programme'}</strong><div className="lines"/><div className="lines"/><Flower/></div>
-return <div className={'book b'+i+(portrait?' portrait':'')} key={i+size}>
-{i===0?<div className="page cover"><Flower/><strong>SWARA</strong><small>7 FEBRUARY 2027</small><Flower/></div>:i===1?<div className="page">{ad}</div>:i===3?ad:editorial}
-{i===1?editorial:i!==3&&<div className="page">{i===5&&<div className="lines"/>}{ad}</div>}
-</div>}
+type SpreadProps = {i:number, portrait:boolean, size:string}
+function Spread({i,portrait,size}:SpreadProps){
+ const ad=<div className="ad"><Flower/><span>YOUR</span>Advertisement<small>{size}</small><Flower/></div>
+ const editorial=<div className="page editorial"><Flower/><strong>{i===2?'With thanks':i===1?'Welcome':'Programme'}</strong><div className="lines"/><div className="lines"/><Flower/></div>
+ const cover=<div className="page cover"><Flower/><strong>SWARA</strong><small>7 FEBRUARY 2027</small><Flower/></div>
+ return <div className={'spread b'+i+(i===5&&portrait?' portrait':'')}>
+  {i===3 ? ad : <>
+   {i<2 ? <div className="page">{ad}</div> : editorial}
+   {i===0 ? cover : i===1 ? editorial : <div className="page">{i===5&&<div className="lines"/>}{ad}</div>}
+  </>}
+ </div>
+}
+
+// Crop a full spread to each side so centre artwork stays aligned across the fold.
+function Book(props:SpreadProps & {direction:number}){
+ const previous=useRef<SpreadProps>(props)
+ const [turn,setTurn]=useState<{from:SpreadProps,direction:number}|null>(null)
+ useLayoutEffect(()=>{
+  const from=previous.current
+  previous.current=props
+  if(from.i===props.i && from.size===props.size)return
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setTurn(null);return}
+  setTurn({from,direction:props.direction})
+  const timer=setTimeout(()=>setTurn(null),760)
+  return ()=>clearTimeout(timer)
+ },[props.i,props.size])
+ const right=turn?.direction===1
+ return <div className="book" aria-hidden="true">
+  <Spread {...props}/>
+  {turn&&<div key={props.i+props.size} className={'turn '+(right?'forward':'reverse')}>
+   <div className="stationary"><Spread {...turn.from}/></div>
+   <div className="leaf">
+    <div className="face front"><Spread {...turn.from}/></div>
+    <div className="face rear"><Spread {...props}/></div>
+   </div>
+  </div>}
+ </div>
+}
 export default function Home(){
-const [i,pick]=useState(1),[portrait,orient]=useState(false),[step,go]=useState(0),[art,setArt]=useState(artwork[1]),[busy,setBusy]=useState(false),[error,fail]=useState(''),[ref,done]=useState('')
-const start=useRef(0),id=useRef('')
+const [i,selectPlacement]=useState(1),[portrait,orient]=useState(false),[step,go]=useState(0),[art,setArt]=useState(artwork[1]),[busy,setBusy]=useState(false),[error,fail]=useState(''),[ref,done]=useState('')
+const start=useRef<{x:number,y:number}|null>(null),id=useRef('')
+const direction=useRef(1)
+function pick(j:number,way=j>i?1:-1){
+ if(j===i)return
+ direction.current=way
+ selectPlacement(j)
+}
 const [name,price,dim]=options[i],size=i===5&&portrait?'74 × 210 mm':dim
 function next(n:number){go(n);window.scrollTo(0,0)}
 async function send(e:React.FormEvent<HTMLFormElement>){
@@ -36,13 +73,23 @@ return <>
 <header><div className="brand"><img src="/euphony.png" alt="Euphony Australia"/><b>SWARA</b></div><div className="date">7 February 2027 <em>✦</em> Drum Theatre, Dandenong</div><a href="mailto:contact@euphony.au">Contact us</a></header>
 <main hidden={step!==0}><div className="intro"><div className="eyebrow">Souvenir advertising</div>
 <h1>Choose your ad placement</h1><p>Explore the A5 concert souvenir and see where your advertisement will appear.</p></div>
-<div className="grid"><section className="stage" aria-label="Booklet preview" onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{let d=start.current-e.changedTouches[0].clientX;if(Math.abs(d)>50)pick((i+(d>0?1:5))%6)}}>
-<div className="canvas"><Book i={i} portrait={portrait} size={size}/></div>
-<div className="controls"><button aria-label="Previous placement" onClick={()=>pick((i+5)%6)}>‹</button><div aria-live="polite"><b>{name}</b><small>{size}</small></div><button aria-label="Next placement" onClick={()=>pick((i+1)%6)}>›</button></div>
+<div className="grid"><section className="stage" aria-label="Booklet preview" onTouchStart={e=>{
+ const t=e.touches[0]
+ start.current=e.touches.length===1?{x:t.clientX,y:t.clientY}:null
+}} onTouchCancel={()=>start.current=null} onTouchEnd={e=>{
+ const point=start.current
+ start.current=null
+ if(!point)return
+ const t=e.changedTouches[0],dx=point.x-t.clientX
+ if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(point.y-t.clientY)*1.3)
+  pick((i+(dx>0?1:5))%6,dx>0?1:-1)
+}}>
+<div className="canvas"><Book direction={direction.current} i={i} portrait={portrait} size={size}/></div>
+<div className="controls"><button aria-label="Previous placement" onClick={()=>pick((i+5)%6,-1)}>‹</button><div aria-live="polite"><b>{name}</b><small>{size}</small></div><button aria-label="Next placement" onClick={()=>pick((i+1)%6,1)}>›</button></div>
 </section>
 <section className="choices"><div className="labels">Placement <span>Price (AUD)</span></div>
 {options.map(([title,cost],j)=><button key={title} aria-pressed={j===i} className="option" onClick={()=>pick(j)}><Mini i={j} portrait={portrait}/>{title}<strong>${cost}</strong><span className="radio"/></button>)}
-{i===5&&<div className="orient">{['Landscape','Portrait'].map((v,k)=><button key={v} aria-pressed={!!k===portrait} onClick={()=>orient(!!k)}>{v}</button>)}</div>}
+{i===5&&<div className="orient">{['Landscape','Portrait'].map((v,k)=><button key={v} aria-pressed={!!k===portrait} onClick={()=>{direction.current=k?1:-1;orient(!!k)}}>{v}</button>)}</div>}
 <button className="primary" onClick={()=>next(1)}>Continue with {name.toLowerCase()} · ${price}</button>
 <small>Subject to availability. No payment is taken here.</small></section></div></main>
 <form hidden={step!==1} onSubmit={send}>
