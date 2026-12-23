@@ -7,10 +7,7 @@
 }
 #root{isolation:isolate}
 .art{display:block;height:auto;flex:none;pointer-events:none;overflow:hidden}
-.title,.logo,.signature,.flower,.lotus{
- filter:grayscale(1) contrast(1.6) brightness(1.04);
- mix-blend-mode:multiply
-}
+.flower,.lotus{opacity:.72}
 /* Mirror only blank paper from the poster's upper left, clear of the lettering. */
 .paper{position:fixed;inset:0;z-index:-1;display:grid;grid-template:1fr 1fr / 1fr 1fr;pointer-events:none;mix-blend-mode:multiply;opacity:.51}
 .paper i,.page:before,.ad:after{
@@ -172,4 +169,19 @@ article>.illustration{width:min(16rem,60%);margin:0 auto 1.75rem}
 @media(max-width:900px){
  .mast>.flower{display:none}
  .mast{padding-inline:1%}
+}
+
+.contact-page{max-width:37rem;text-align:center;padding-block:2rem}
+.contact-page .illustration{width:min(48%,14rem);margin:0 auto 1.35rem}
+.contact-page p{text-wrap:balance;max-width:32rem;margin:auto}
+.contact-page address{margin:1.6rem auto;font-style:normal;border-top:1px solid var(--line)}
+.contact-page address a{
+ display:flex;align-items:center;justify-content:space-between;gap:.35rem;
+ padding:1.1rem .6rem;border-bottom:1px solid var(--line);text-decoration:none
+}
+.contact-page address strong{font:1.25rem var(--serif);color:#241f1c}
+.contact-page address span{text-decoration:underline;text-underline-offset:.24em}
+.contact-page address a:hover{background:#fff8e477}
+@media(max-width:500px){
+ .contact-page address a{flex-direction:column;padding:.85rem 0}
 }

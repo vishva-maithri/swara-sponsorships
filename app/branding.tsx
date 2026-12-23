@@ -1,3 +1,4 @@
+import {useId} from "react"
 // Windows into the supplied 1156 × 1435 poster. Preserve the original lettering and linework.
 const crops={
   title:[251,261,659,148],
@@ -10,8 +11,18 @@ const crops={
 
 export function Art({part}:{part:keyof typeof crops}){
  const [x,y,w,h]=crops[part]
+ const filterId=useId()
+ const ink=part!=='choir'
+ // Convert poster luminance to alpha in sRGB. Pale paper becomes transparent
+ // even inside isolated stacking contexts. Keep the finer ornament strokes.
+ const alpha=part==='flower'||part==='lotus'?'-1.28 -4.29 -.43 4.4 0':'-.34 -1.14 -.12 1.2 0'
  return <svg aria-hidden="true" className={'art '+part} viewBox={[x,y,w,h].join(' ')} width={w} height={h} overflow="hidden">
-  <image href="/swara-2027.webp" width="1156" height="1435"/>
+  {ink&&<defs>
+   <filter id={filterId} filterUnits="userSpaceOnUse" x={x} y={y} width={w} height={h} colorInterpolationFilters="sRGB">
+    <feColorMatrix type="matrix" values={'0 0 0 0 0.11  0 0 0 0 0.09  0 0 0 0 0.075  '+alpha}/>
+   </filter>
+  </defs>}
+  <image filter={ink?'url(#'+filterId+')':undefined} href="/swara-2027.webp" width="1156" height="1435"/>
  </svg>
 }
 
@@ -25,7 +36,7 @@ export function Masthead(){
     <a href="/" className="wordmark" aria-label="ස්වර — Swara"><Art part="title"/><span>“Swara”</span></a>
     <div className="where">Drum Theatre<span>Dandenong</span></div>
    </div>
-   <a className="contact" href="mailto:contact@euphony.au">Contact us</a>
+   <a className="contact" href="/contact/">Contact us</a>
   <Art part="flower"/></header>
  </>
 }
