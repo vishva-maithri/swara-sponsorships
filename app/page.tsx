@@ -2,6 +2,7 @@
 import {useState,useRef,useLayoutEffect,useEffect} from "react"
 import {options,artwork,billing,thanks,limited} from "./options"
 
+import {SignIn,type Sponsor} from './google'
 import {Art,Illustration,Sun} from './branding'
 function Mini({i,portrait}:{i:number,portrait:boolean}){return <span className={'mini m'+i+(portrait?' vertical':'')}><i/><i/></span>}
 type SpreadProps = {i:number, portrait:boolean, size:string, sold?:boolean}
@@ -58,6 +59,8 @@ function Book(props:SpreadProps & {direction:number}){
  </div>
 }
 export default function Home(){
+const [user,signIn]=useState<Sponsor|null>(null)
+const [contact,editName]=useState('')
 const [i,selectPlacement]=useState(1),[portrait,orient]=useState(false),[step,go]=useState(0),[art,setArt]=useState(artwork[1]),[busy,setBusy]=useState(false),[error,fail]=useState(''),[ref,done]=useState('')
 const start=useRef<{x:number,y:number}|null>(null),id=useRef('')
 const direction=useRef(1)
@@ -102,11 +105,13 @@ useEffect(()=>{
 },[step])
 function next(n:number){go(n);window.scrollTo(0,0)}
 async function send(e:React.FormEvent<HTMLFormElement>){
-e.preventDefault();if(busy)return
+e.preventDefault();if(busy||!user)return
 setBusy(true);fail('')
 try{
 id.current ||= crypto.randomUUID()
-const r=await fetch('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.currentTarget)),id:id.current,choice:String(i),orientation:i===5?(portrait?'Portrait':'Landscape'):''})})
+const r=await fetch('/api/requests',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.credential},body:JSON.stringify({...Object.fromEntries(new FormData(e.currentTarget)),id:id.current,choice:String(i),orientation:i===5?(portrait?'Portrait':'Landscape'):''})})
+if(r.status===401){signIn(null);next(3);return}
+if(r.status===429)throw Error('Too many attempts. Wait a minute and try again.')
 if(r.status===409){
  markSold(previous=>[...new Set([...previous,name])])
  id.current=''
@@ -114,7 +119,7 @@ if(r.status===409){
  return
 }
 if(!r.ok)throw Error(r.status===400?'Check all fields and use https:// links.':'Could not save. Please retry or contact Euphony.')
-const result=await r.json() as {id:string};done(result.id.slice(0,8).toUpperCase());next(2)
+const result=await r.json() as {id:string};done(result.id.slice(0,8).toUpperCase());signIn(null);next(2)
 }catch(err){fail(err instanceof Error?err.message:'Could not save. Please try again.')}finally{setBusy(false)}
 }
 return <>
@@ -137,15 +142,22 @@ return <>
 <section className="choices"><div className="labels">Placement <span>Price (AUD)</span></div>
 {options.map(([title,cost],j)=><button key={title} aria-pressed={j===i} className="option" onClick={()=>pick(j)}><Mini i={j} portrait={portrait}/><span className="placement-name">{title}{soldOut.includes(title)&&<span className="sold-label">Sold out</span>}</span><strong>${cost}</strong><span className="radio"/></button>)}
 {i===5&&<div className="orient">{['Landscape','Portrait'].map((v,k)=><button key={v} aria-pressed={!!k===portrait} onClick={()=>{direction.current=k?1:-1;orient(!!k)}}>{v}</button>)}</div>}
-<button className="primary" disabled={sold||checking} onClick={()=>{fail('');next(1)}}>
+<button className="primary" disabled={sold||checking} onClick={()=>{fail('');next(user?1:3)}}>
  {checking&&!sold?(availability==='error'?'Availability unknown':'Checking availability…'):`Continue with ${name.toLowerCase()} · $${price}`}
 </button>
 <small role="status">{sold?'This placement is sold out. Please choose another option.':checking&&availability==='error'?<>Unable to check availability. <button className="back" onClick={()=>location.reload()}>Retry</button></>:'Subject to availability. No payment is taken here.'}</small></section></div></main>
+ {step===3&&<SignIn selection={name+' · AUD $'+price} back={()=>next(0)} onSuccess={account=>{
+  signIn(account)
+  editName(account.name)
+  fail('')
+  next(1)
+ }}/>}
 <form hidden={step!==1} onSubmit={send}>
 <button type="button" disabled={busy} className="back" onClick={()=>next(0)}>Change placement</button>
 <h1>Registration details</h1><p className="summary">{name} · {size} · AUD ${price}</p>
+<button type="button" className="back" disabled={busy} onClick={()=>{signIn(null);next(3)}}>Use another Google account</button>
 <fieldset disabled={busy}><legend>About your business</legend>
-{[['business','Business name for print'],['contact','Contact name'],['email','Email','email'],['phone','Phone','tel'],['social','Social handles (optional)'],['referrer','Euphony contact (optional)']].map(([n,l,t],k)=><label key={n}>{l}<input name={n} required={k<4} type={t||'text'} maxLength={180} pattern={t?undefined:'.*\\S.*'}/></label>)}</fieldset>
+{[['business','Business name for print'],['contact','Contact name'],['email','Email','email'],['phone','Phone','tel'],['social','Social handles (optional)'],['referrer','Euphony contact (optional)']].map(([n,l,t],k)=><label key={n}>{l}<input name={n} {...(n==='email'?{value:user?.email||'',readOnly:true}:n==='contact'?{value:contact,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>editName(e.target.value)}:{})} required={k<4} type={t||'text'} maxLength={180} pattern={t?undefined:'.*\\S.*'}/></label>)}</fieldset>
 <fieldset disabled={busy}><legend>Artwork</legend>
 <p className="wide">Provide a print-ready PDF or high-resolution image at {size}. You can also email it to contact@euphony.au later.</p>
 <label className="wide">How will you supply your ad?<select name="artwork" value={art} onChange={e=>setArt(e.target.value)}>{artwork.map(x=><option key={x}>{x}</option>)}</select></label>
