@@ -14,3 +14,7 @@ Requests go through /api/requests to the site-level Netlify Blobs store named sw
 The password-protected register at /committee/ shows the newest entries first. Refresh or download Excel or CSV to fetch the latest entries. Downloads include all 22 fields and are generated in the browser. Keep copies private. The only application secret required is COMMITTEE_PASSWORD.
 
 For local testing use Node 22, set COMMITTEE_PASSWORD in .env and run npm install, npm run build and npx netlify-cli dev --dir dist --port 8888 --offline. Local data is separate. Uploading dist alone omits the API.
+
+## Cancellations
+
+Sign in at /committee/ and select Delete beside the request. Check the business, placement and reference before confirming. Deletion is permanent. Previously downloaded spreadsheets stay unchanged. The last cancellation for a limited placement reopens it. Existing visitor tabs update on focus or during the next availability check (45 seconds). A cleared limited slot holds only a vacancy flag so stale requests cannot clear a replacement booking.

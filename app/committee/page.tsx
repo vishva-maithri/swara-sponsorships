@@ -1,5 +1,7 @@
 import {fields,headers,workbook,csv,type Entry} from './export'
+import {limited} from '../options'
 import {useState,useRef} from 'react'
+const columns=['business','placement','id',...fields.filter(k=>!['business','placement','id'].includes(k))]
 export default function Committee(){
 const [data,rows]=useState<Entry[]>([]),[status,set]=useState('')
 const [open,unlock]=useState(false)
@@ -27,6 +29,30 @@ async function load(password:string):Promise<Entry[]|undefined>{
 if(!open)return <article><a href="/">Souvenir advertising</a><h1>Committee register</h1>
 <form onSubmit={login}><label>Committee password<input name="password" type="password" autoComplete="current-password" required/></label>
 <button className="primary" disabled={busy}>Sign in</button><p role="status">{status}</p></form></article>
+async function remove(row:Entry){
+ const {id,placement,submitted,business}=row
+ const reference=String(id).slice(0,8).toUpperCase()
+ const release=limited.has(String(placement))?' This placement will reopen if no other request holds it.':''
+ if(!window.confirm(`Permanently delete request ${reference}?\n\n${business} — ${placement}\n\nThis cannot be undone.${release}`))return
+ loading(true)
+ set('Deleting request…')
+ try{
+  const result=await fetch('/api/requests',{
+   method:'DELETE',
+   headers:{Authorization:'Bearer '+token.current,'Content-Type':'application/json'},
+   body:JSON.stringify({id,placement,submitted})
+  })
+  if(result.status===404||result.status===409){
+   if(await load(token.current))set('This request changed or was already removed. Register refreshed.')
+   return
+  }
+  if(!result.ok){set('Could not delete the request. Refresh the register and try again.');return}
+  rows(old=>old.filter(r=>r!==row))
+  const latest=await load(token.current)
+  set(latest?`Deleted ${reference}. ${latest.length} requests · Netlify Blobs`:'Request deleted. Refresh to see the latest register.')
+ }catch{set('Unable to confirm deletion. Refresh the register before trying again.')}
+ finally{loading(false)}
+}
 async function download(format:'xlsx'|'csv'){
  const latest=await load(token.current)
  if(!latest)return
@@ -52,7 +78,10 @@ return <div className="register">
   <button className="back" disabled={busy} onClick={()=>load(token.current)}>Refresh register</button>
  </div>
  {!!data.length&&<div className="scroll"><table>
-  <thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
-  <tbody>{data.map(r=><tr key={r.id}>{fields.map(k=><td key={k}>{r[k]}</td>)}</tr>)}</tbody>
+  <thead><tr><th className="action-cell">Action</th>{columns.map(k=><th key={k}>{headers[fields.indexOf(k)]}</th>)}</tr></thead>
+  <tbody>{data.map(r=><tr key={String(r.id)+r.placement}>
+   <td className="action-cell"><button className="delete-request" disabled={busy} onClick={()=>remove(r)}
+    aria-label={`Delete ${r.placement} request for ${r.business}`}>Delete</button></td>
+   {columns.map(k=><td key={k}>{r[k]}</td>)}</tr>)}</tbody>
  </table></div>}
 </div>}

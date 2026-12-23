@@ -204,3 +204,6 @@ article>.illustration{width:min(16rem,60%);margin:0 auto 1.75rem}
  .sold-label{font-size:10px;margin-top:2px}
 }
 @media(max-width:370px){.placement-name{text-align:center}}
+.register .action-cell{min-width:6rem;width:6rem;text-align:center}
+.delete-request{color:var(--wine);border:1px solid currentColor;border-radius:.25rem;padding:.5rem .75rem;min-height:44px}
+.delete-request:hover:not(:disabled){background:var(--wine);color:white}
