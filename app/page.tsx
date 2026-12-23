@@ -1,15 +1,15 @@
 "use client"
-import {useState,useRef,useLayoutEffect} from "react"
-import {options,artwork,billing,thanks} from "./options"
+import {useState,useRef,useLayoutEffect,useEffect} from "react"
+import {options,artwork,billing,thanks,limited} from "./options"
 
 import {Art,Illustration,Sun} from './branding'
 function Mini({i,portrait}:{i:number,portrait:boolean}){return <span className={'mini m'+i+(portrait?' vertical':'')}><i/><i/></span>}
-type SpreadProps = {i:number, portrait:boolean, size:string}
-function Spread({i,portrait,size}:SpreadProps){
+type SpreadProps = {i:number, portrait:boolean, size:string, sold?:boolean}
+function Spread({i,portrait,size,sold}:SpreadProps){
  const ad=<div className="ad">
   <Sun/>
   <div className="ad-copy">
-   <span>YOUR</span><em>Advertisement</em><small>{size}</small>
+   {sold?<strong className="sold-stamp">SOLD OUT</strong>:<><span>YOUR</span><em>Advertisement</em></>}<small>{size}</small>
   </div>
   <Art part="flower"/>
  </div>
@@ -39,12 +39,12 @@ function Book(props:SpreadProps & {direction:number}){
  useLayoutEffect(()=>{
   const from=previous.current
   previous.current=props
-  if(from.i===props.i && from.size===props.size)return
+  if(from.i===props.i && from.size===props.size){setTurn(null);return}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){setTurn(null);return}
   setTurn({from,direction:props.direction})
   const timer=setTimeout(()=>setTurn(null),760)
   return ()=>clearTimeout(timer)
- },[props.i,props.size])
+ },[props.i,props.size,props.sold])
  const right=turn?.direction===1
  return <div className="book" aria-hidden="true">
   <Spread {...props}/>
@@ -67,6 +67,39 @@ function pick(j:number,way=j>i?1:-1){
  selectPlacement(j)
 }
 const [name,price,dim]=options[i],size=i===5&&portrait?'74 × 210 mm':dim
+const [soldOut,markSold]=useState<string[]>([])
+const [availability,setAvailability]=useState<'loading'|'ready'|'error'>('loading')
+const sold=soldOut.includes(name)
+const checking=limited.has(name)&&availability!=='ready'
+useEffect(()=>{
+ if(step!==0)return
+ let active=true
+ let controller:AbortController|undefined
+ async function refresh(){
+  if(document.hidden || controller)return
+  controller=new AbortController()
+  const timeout=setTimeout(()=>controller?.abort(),10000)
+  try{
+   const result=await fetch('/api/requests?view=availability',{cache:'no-store',signal:controller.signal})
+   if(!result.ok)throw Error()
+   const data=await result.json()
+   if(!Array.isArray(data.soldOut))throw Error()
+   if(active){markSold(data.soldOut.filter((x:string)=>limited.has(x)));setAvailability('ready')}
+  }catch{if(active)setAvailability('error')}
+  finally{clearTimeout(timeout);controller=undefined}
+ }
+ refresh()
+ const timer=setInterval(refresh,45000)
+ document.addEventListener('visibilitychange',refresh)
+ window.addEventListener('focus',refresh)
+ return ()=>{
+  active=false
+  controller?.abort()
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange',refresh)
+  window.removeEventListener('focus',refresh)
+ }
+},[step])
 function next(n:number){go(n);window.scrollTo(0,0)}
 async function send(e:React.FormEvent<HTMLFormElement>){
 e.preventDefault();if(busy)return
@@ -74,6 +107,12 @@ setBusy(true);fail('')
 try{
 id.current ||= crypto.randomUUID()
 const r=await fetch('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.currentTarget)),id:id.current,choice:String(i),orientation:i===5?(portrait?'Portrait':'Landscape'):''})})
+if(r.status===409){
+ markSold(previous=>[...new Set([...previous,name])])
+ id.current=''
+ next(0)
+ return
+}
 if(!r.ok)throw Error(r.status===400?'Check all fields and use https:// links.':'Could not save. Please retry or contact Euphony.')
 const result=await r.json() as {id:string};done(result.id.slice(0,8).toUpperCase());next(2)
 }catch(err){fail(err instanceof Error?err.message:'Could not save. Please try again.')}finally{setBusy(false)}
@@ -92,14 +131,16 @@ return <>
  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(point.y-t.clientY)*1.3)
   pick((i+(dx>0?1:5))%6,dx>0?1:-1)
 }}>
-<div className="canvas"><Book direction={direction.current} i={i} portrait={portrait} size={size}/></div>
-<div className="controls"><button aria-label="Previous placement" onClick={()=>pick((i+5)%6,-1)}>‹</button><div aria-live="polite"><b>{name}</b><small>{size}</small></div><button aria-label="Next placement" onClick={()=>pick((i+1)%6,1)}>›</button></div>
+<div className="canvas"><Book sold={sold} direction={direction.current} i={i} portrait={portrait} size={size}/></div>
+<div className="controls"><button aria-label="Previous placement" onClick={()=>pick((i+5)%6,-1)}>‹</button><div aria-live="polite"><b>{name}</b><small>{sold?'Sold out · ':''}{size}</small></div><button aria-label="Next placement" onClick={()=>pick((i+1)%6,1)}>›</button></div>
 </section>
 <section className="choices"><div className="labels">Placement <span>Price (AUD)</span></div>
-{options.map(([title,cost],j)=><button key={title} aria-pressed={j===i} className="option" onClick={()=>pick(j)}><Mini i={j} portrait={portrait}/>{title}<strong>${cost}</strong><span className="radio"/></button>)}
+{options.map(([title,cost],j)=><button key={title} aria-pressed={j===i} className="option" onClick={()=>pick(j)}><Mini i={j} portrait={portrait}/><span className="placement-name">{title}{soldOut.includes(title)&&<span className="sold-label">Sold out</span>}</span><strong>${cost}</strong><span className="radio"/></button>)}
 {i===5&&<div className="orient">{['Landscape','Portrait'].map((v,k)=><button key={v} aria-pressed={!!k===portrait} onClick={()=>{direction.current=k?1:-1;orient(!!k)}}>{v}</button>)}</div>}
-<button className="primary" onClick={()=>next(1)}>Continue with {name.toLowerCase()} · ${price}</button>
-<small>Subject to availability. No payment is taken here.</small></section></div></main>
+<button className="primary" disabled={sold||checking} onClick={()=>{fail('');next(1)}}>
+ {checking&&!sold?(availability==='error'?'Availability unknown':'Checking availability…'):`Continue with ${name.toLowerCase()} · $${price}`}
+</button>
+<small role="status">{sold?'This placement is sold out. Please choose another option.':checking&&availability==='error'?<>Unable to check availability. <button className="back" onClick={()=>location.reload()}>Retry</button></>:'Subject to availability. No payment is taken here.'}</small></section></div></main>
 <form hidden={step!==1} onSubmit={send}>
 <button type="button" disabled={busy} className="back" onClick={()=>next(0)}>Change placement</button>
 <h1>Registration details</h1><p className="summary">{name} · {size} · AUD ${price}</p>

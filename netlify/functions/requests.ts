@@ -1,6 +1,6 @@
 import {getStore} from '@netlify/blobs'
 import {timingSafeEqual} from 'node:crypto'
-import {options,artwork,billing,thanks} from '../../app/options'
+import {options,artwork,billing,thanks,limited} from '../../app/options'
 export const config={path:'/api/requests'}
 const reply=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}})
 export default async function handler(req:Request){
@@ -10,6 +10,10 @@ export default async function handler(req:Request){
 const blobs=()=>getStore({name:'swara-2027',consistency:'strong'})
 async function handle(req:Request){
  if(req.method==='GET'){
+  if(new URL(req.url).searchParams.get('view')==='availability'){
+   const {taken}=await inventory(blobs())
+   return reply({soldOut:[...taken]})
+  }
   const password=process.env.COMMITTEE_PASSWORD
   if(!password)return reply([],503)
   const actual=Buffer.from(req.headers.get('authorization')||'')
@@ -40,7 +44,23 @@ async function handle(req:Request){
  for(const link of [extra.link,extra.logo])if(link&&!/^https:\/\/[^\s]+$/i.test(link))return invalid()
  const portrait=v.choice==='5'&&extra.orientation==='Portrait'
  const row={id:v.id,submitted:new Date().toISOString(),placement,aud,business,contact,email,phone,...extra,size:portrait?'74 × 210 mm':size,consent:'Yes'}
- await blobs().setJSON(v.id,row,{onlyIfNew:true})
+ const store=blobs()
+ const slot=limited.get(placement)
+ if(slot){
+  const {legacy}=await inventory(store)
+  const conflict=()=>reply({error:'Sold out'},409)
+  if(legacy.some(r=>r.placement===placement)){
+   return legacy.some(r=>r.placement===placement && r.id===row.id)?reply({id:v.id}):conflict()
+  }
+  // The request itself occupies the slot. Concurrent writes cannot both win.
+  const {modified}=await store.setJSON(slot,row,{onlyIfNew:true})
+  if(!modified){
+   const existing=await store.get(slot,{type:'json'})
+   if(existing?.id!==row.id)return conflict()
+  }
+ }else{
+  await store.setJSON('general-'+v.id,row,{onlyIfNew:true})
+ }
  return reply({id:v.id})
 }
 
@@ -48,4 +68,18 @@ async function listBlobs(){
  const store=blobs()
  const {blobs:items}=await store.list()
  return Promise.all(items.map(({key})=>store.get(key,{type:'json'})))
+}
+
+// Original register entries were keyed by UUID. Read those for compatibility.
+// New keys identify the placement without reading sponsors' personal details.
+async function inventory(store:ReturnType<typeof blobs>){
+ const {blobs:items}=await store.list()
+ const keys=new Set(items.map(item=>item.key))
+ const legacy=(await Promise.all(items.filter(({key})=>/^[-a-f0-9]{36}$/.test(key))
+  .map(({key})=>store.get(key,{type:'json'})))).filter(Boolean)
+ const taken=new Set<string>()
+ for(const [name,key] of limited){
+  if(keys.has(key)||legacy.some(row=>row.placement===name))taken.add(name)
+ }
+ return {taken,legacy}
 }

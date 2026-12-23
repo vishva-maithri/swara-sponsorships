@@ -9,7 +9,7 @@ Swara 2027 sponsorship collection
 
 ## How it works
 
-Requests go through /api/requests to the site-level Netlify Blobs store named swara-2027, one JSON record per request ID. Keep the same Netlify project to retain access across deployments. Requests do not reserve inventory or send email.
+Requests go through /api/requests to the site-level Netlify Blobs store named swara-2027, one JSON record per request ID. Keep the same Netlify project to retain access across deployments. The first saved request for each cover or the centre spread occupies that placement until the entry is removed. Full and half pages are unlimited. Requests do not send email.
 
 The password-protected register at /committee/ shows the newest entries first. Refresh or download Excel or CSV to fetch the latest entries. Downloads include all 22 fields and are generated in the browser. Keep copies private. The only application secret required is COMMITTEE_PASSWORD.
 
